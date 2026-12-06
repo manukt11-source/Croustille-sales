@@ -14,6 +14,10 @@ You can also start the server from PowerShell in this folder:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\server.ps1
 ```
 
+## Install as a PWA
+
+Open Croustille in a supported browser and choose **Install app** or **Add to Home Screen**. The app shell can open from cache while offline; Supabase sign-in and accounting data still require an internet connection and are never cached by the service worker.
+
 ## Supabase (optional)
 
 Run `supabase/schema.sql` in the Supabase SQL editor, then enter the project URL and anon/publishable key in the app's Supabase Setup screen or in `supabase-config.js`.

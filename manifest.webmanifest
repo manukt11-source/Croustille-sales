@@ -1,0 +1,25 @@
+{
+  "name": "Croustille — Daily Log, Cash & Account Balance",
+  "short_name": "Croustille",
+  "description": "Daily sales, shop cash, expenses, and account balance tracker.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff9f6",
+  "theme_color": "#690b11",
+  "icons": [
+    {
+      "src": "/assets/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

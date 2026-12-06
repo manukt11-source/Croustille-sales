@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#690b11" />
+  <meta name="description" content="Croustille daily sales, shop cash, and account balance tracker." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Croustille" />
   <title>Croustille — Daily Log, Cash &amp; Account Balance</title>
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="assets/croustille-logo.png" />
+  <link rel="apple-touch-icon" href="assets/pwa-192.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -682,5 +689,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .catch((err) => console.warn('PWA service worker registration failed:', err));
+      });
+    }
+  </script>
 </body>
 </html>

@@ -129,21 +129,17 @@
           <span class="install-app-help" role="status" aria-live="polite"></span>
         </div>
 
-        <div class="user-pill" id="userPill">
-          <span id="userBadgeText">Admin</span>
+        <div class="menu-wrap">
+          <button type="button" class="btn btn-outline btn-sm menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="appMenu">
+            <span aria-hidden="true">☰</span> Menu
+          </button>
+          <div class="app-menu hidden" id="appMenu">
+            <button type="button" class="app-menu-item admin-only" id="menuSettingsBtn">Settings</button>
+            <button type="button" class="app-menu-item admin-only hidden" id="usersAccessBtn">Users &amp; Access <span class="pending-pill hidden" id="pendingCountBadge">0</span></button>
+            <button type="button" class="app-menu-item admin-only" id="openBalancesBtn">Opening Balances</button>
+            <button type="button" class="app-menu-item" id="logoutBtn">Sign Out</button>
+          </div>
         </div>
-
-        <button type="button" class="btn btn-outline btn-sm admin-only hidden" id="usersAccessBtn">
-          Users &amp; Access <span class="pending-pill hidden" id="pendingCountBadge">0</span>
-        </button>
-
-        <button type="button" class="btn btn-outline btn-sm admin-only" id="openBalancesBtn">
-          Opening Balances
-        </button>
-
-        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">
-          Sign Out
-        </button>
       </div>
     </header>
 
@@ -491,6 +487,14 @@
         </section>
       </div>
     </main>
+
+    <div class="quick-add admin-only" id="quickAdd">
+      <div class="quick-add-menu hidden" id="quickAddMenu" role="group" aria-label="Quick add options">
+        <button type="button" class="quick-add-choice" data-quick-add="sale"><span aria-hidden="true">↗</span> Add sale</button>
+        <button type="button" class="quick-add-choice" data-quick-add="expense"><span aria-hidden="true">−</span> Add expense</button>
+      </div>
+      <button type="button" class="quick-add-trigger" id="quickAddToggle" aria-label="Quick add" aria-expanded="false" aria-controls="quickAddMenu">+</button>
+    </div>
   </div>
 
   <!-- Users & Access Management Modal (Admin Only) -->
@@ -555,7 +559,7 @@
   <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <h3 id="settingsModalTitle">Opening Balances &amp; Settings</h3>
+        <h3 id="settingsModalTitle">Settings</h3>
         <button type="button" class="btn btn-icon" data-close-modal="settingsModal">✕</button>
       </div>
       <form id="settingsForm" class="modal-body">

@@ -1017,16 +1017,6 @@
       el.classList.toggle('hidden', storageMode === 'supabase');
     });
 
-    const userPill = document.getElementById('userPill');
-    const userBadge = document.getElementById('userBadgeText');
-    if (admin) {
-      userPill.className = 'user-pill is-admin';
-      userBadge.textContent = `${currentUser.displayName} (Admin)`;
-    } else {
-      userPill.className = 'user-pill is-viewer';
-      userBadge.textContent = `${currentUser.displayName} (View Only)`;
-    }
-
     document.getElementById('viewerBanner').classList.toggle('hidden', admin);
     document.getElementById('expensesLayout').classList.toggle('viewer-layout', !admin);
   }
@@ -1425,6 +1415,28 @@
     });
   }
 
+  function closeAppMenu() {
+    document.getElementById('appMenu').classList.add('hidden');
+    document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
+  }
+
+  function openQuickAdd(kind) {
+    if (!isAdmin()) return;
+    document.getElementById('quickAddMenu').classList.add('hidden');
+    document.getElementById('quickAddToggle').setAttribute('aria-expanded', 'false');
+    if (kind === 'sale') {
+      switchTab('dailylog');
+      const card = document.getElementById('saleEntryCard');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.setTimeout(() => document.getElementById('saleCashAmount').focus(), 250);
+      return;
+    }
+    switchTab('expenses');
+    const card = document.getElementById('expenseEntryCard');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => document.getElementById('expAmount').focus(), 250);
+  }
+
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
   function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
@@ -1557,6 +1569,37 @@
     });
     refreshPwaInstallButtons();
 
+    const menuToggle = document.getElementById('menuToggle');
+    menuToggle.addEventListener('click', () => {
+      const menu = document.getElementById('appMenu');
+      const opening = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !opening);
+      menuToggle.setAttribute('aria-expanded', String(opening));
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.menu-wrap')) closeAppMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeAppMenu();
+        document.getElementById('quickAddMenu').classList.add('hidden');
+        document.getElementById('quickAddToggle').setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.getElementById('menuSettingsBtn').addEventListener('click', () => {
+      closeAppMenu();
+      openSettingsModal();
+    });
+    document.getElementById('quickAddToggle').addEventListener('click', () => {
+      const quickMenu = document.getElementById('quickAddMenu');
+      const opening = quickMenu.classList.contains('hidden');
+      quickMenu.classList.toggle('hidden', !opening);
+      document.getElementById('quickAddToggle').setAttribute('aria-expanded', String(opening));
+    });
+    document.querySelectorAll('[data-quick-add]').forEach((button) => {
+      button.addEventListener('click', () => openQuickAdd(button.dataset.quickAdd));
+    });
+
     // Supabase Setup Modal
     document.getElementById('openSupabaseSetupBtn').addEventListener('click', () => {
       const cfg = getSupabaseConfig();
@@ -1656,6 +1699,7 @@
     // Users Modal
     document.getElementById('usersAccessBtn').addEventListener('click', async () => {
       if (!isAdmin()) return;
+      closeAppMenu();
       openModal('usersModal');
       await renderUsersModalList();
     });
@@ -1813,7 +1857,10 @@
     document.getElementById('expFilterKind').addEventListener('change', renderExpensesTable);
 
     // Settings & Cash Drawer
-    document.getElementById('openBalancesBtn').addEventListener('click', openSettingsModal);
+    document.getElementById('openBalancesBtn').addEventListener('click', () => {
+      closeAppMenu();
+      openSettingsModal();
+    });
     document.getElementById('bannerSetupBtn').addEventListener('click', openSettingsModal);
     document.getElementById('dismissBannerBtn').addEventListener('click', () => {
       sessionStorage.setItem('croustille_banner_dismissed', '1');

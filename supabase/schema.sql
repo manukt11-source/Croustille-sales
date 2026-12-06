@@ -171,3 +171,14 @@ create policy "Only admin deletes transactions"
   on public.transactions for delete
   to authenticated
   using (public.is_admin());
+
+-- 7. Grant only the table operations used by the app.
+--    RLS policies above still control which authenticated users can read or write rows.
+grant usage on schema public to authenticated;
+
+revoke all privileges on table public.profiles, public.croustille_settings, public.transactions from anon;
+revoke references, trigger, truncate on table public.profiles, public.croustille_settings, public.transactions from authenticated;
+
+grant select, update, delete on public.profiles to authenticated;
+grant select, insert, update on public.croustille_settings to authenticated;
+grant select, insert, update, delete on public.transactions to authenticated;

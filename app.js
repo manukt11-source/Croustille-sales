@@ -264,8 +264,11 @@
 
     // 1. Prefer Supabase if configured and SDK loaded
     const sbCfg = getSupabaseConfig();
-    if (sbCfg.url && sbCfg.anonKey && window.supabase && typeof window.supabase.createClient === 'function') {
+    if (sbCfg.url && sbCfg.anonKey) {
       try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('Supabase client library failed to load.');
+        }
         sbClient = window.supabase.createClient(sbCfg.url, sbCfg.anonKey);
         storageMode = 'supabase';
         hasAdminAccount = true; // Supabase Auth handles signup + login directly
@@ -289,7 +292,15 @@
         }
         return;
       } catch (err) {
-        console.warn('Supabase init failed, falling back:', err);
+        console.warn('Supabase initialization failed:', err);
+        storageMode = 'supabase';
+        currentUser = null;
+        pill.className = 'storage-pill local';
+        pillText.textContent = 'Supabase setup error';
+        authPill.className = 'storage-pill local';
+        authPillText.textContent = 'Supabase setup error';
+        serverBackupRow.classList.add('hidden');
+        return;
       }
     }
 

@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Croustille — Daily Log, Cash &amp; Account Balance</title>
+  <link rel="icon" type="image/png" href="assets/croustille-logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- LOGIN / AUTH SCREEN -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand-banner">
+        <img src="assets/croustille-logo.png" alt="Croustille" class="auth-logo-img" />
+        <p class="auth-brand-sub">Daily Sales, Shop Cash &amp; Account Balance</p>
+      </div>
+
+      <div class="storage-pill auth-storage" id="authStoragePill">
+        <span class="dot"></span>
+        <span id="authStorageText">Connecting...</span>
+        <button type="button" class="link-btn" id="openSupabaseSetupBtn" title="Connect or change Supabase backend">Supabase Setup</button>
+      </div>
+
+      <!-- First-Time Admin Setup -->
+      <div id="adminSetupView" class="hidden">
+        <div class="auth-intro">
+          <h2>First-Time Admin Setup</h2>
+          <p class="muted">Set your Admin password. Only Admin can add or edit entries and approve other users to log in and view.</p>
+        </div>
+        <form id="setupAdminForm" class="tx-form">
+          <label class="field">
+            <span>Admin Email / Username</span>
+            <input type="text" id="setupUsername" value="manukt11@gmail.com" required autocomplete="username" />
+          </label>
+          <label class="field">
+            <span>Display Name</span>
+            <input type="text" id="setupDisplayName" value="manukt11@gmail.com" required />
+          </label>
+          <label class="field">
+            <span>Password (min 4 characters)</span>
+            <input type="password" id="setupPassword" minlength="4" required autocomplete="new-password" />
+          </label>
+          <label class="field">
+            <span>Confirm Password</span>
+            <input type="password" id="setupConfirmPassword" minlength="4" required autocomplete="new-password" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Set Admin Password &amp; Enter</button>
+        </form>
+      </div>
+
+      <!-- Normal Login / Request Access -->
+      <div id="loginView" class="hidden">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="signin">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="request">Register / Request Access</button>
+        </div>
+
+        <form id="loginForm" class="tx-form">
+          <label class="field">
+            <span>Email / Username</span>
+            <input type="text" id="loginUsername" required autocomplete="username" placeholder="manukt11@gmail.com" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter password" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+
+        <form id="requestAccessForm" class="tx-form hidden">
+          <p class="muted" id="requestAccessHelp">Staff &amp; viewers must get Admin permission before logging in. Once approved, you can log in with view-only access.</p>
+          <label class="field">
+            <span>Your Full Name</span>
+            <input type="text" id="reqDisplayName" required placeholder="e.g. Rahul Sharma" />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="text" id="reqUsername" required minlength="2" placeholder="e.g. staff@gmail.com" />
+          </label>
+          <label class="field">
+            <span>Choose Password (min 6 characters)</span>
+            <input type="password" id="reqPassword" required minlength="4" autocomplete="new-password" />
+          </label>
+          <label class="field">
+            <span>Role / Note for Admin (optional)</span>
+            <input type="text" id="reqNote" placeholder="e.g. Counter Staff, Partner" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full" id="requestAccessBtn">Send Permission Request to Admin</button>
+        </form>
+      </div>
+
+      <p class="form-feedback auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL (hidden until logged in) -->
+  <div class="app-shell hidden" id="appShell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/croustille-logo.png" alt="Croustille Logo" class="brand-logo-img" />
+        <div>
+          <h1 id="cafeTitle">Croustille</h1>
+          <p class="brand-sub">Daily Sales, Shop Cash &amp; Account Balance</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="storage-pill" id="storagePill" title="Where your data is being saved">
+          <span class="dot"></span>
+          <span id="storageText">Connecting...</span>
+        </div>
+
+        <div class="user-pill" id="userPill">
+          <span id="userBadgeText">Admin</span>
+        </div>
+
+        <button type="button" class="btn btn-outline btn-sm admin-only hidden" id="usersAccessBtn">
+          Users &amp; Access <span class="pending-pill hidden" id="pendingCountBadge">0</span>
+        </button>
+
+        <button type="button" class="btn btn-outline btn-sm admin-only" id="openBalancesBtn">
+          Opening Balances
+        </button>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- View-Only Banner for Non-Admin Users -->
+    <section class="viewer-banner hidden" id="viewerBanner">
+      <strong>View-Only Access:</strong>
+      <span>Only Admin can add or edit entries and expenses.</span>
+    </section>
+
+    <!-- First-time Setup Banner (Admin only) -->
+    <section class="setup-banner hidden" id="setupBanner">
+      <div>
+        <strong>Welcome to Croustille!</strong>
+        <span>Set your starting <em>Cash Balance</em> and <em>Account Balance</em> before adding entries.</span>
+      </div>
+      <div class="setup-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="bannerSetupBtn">Set Starting Balances</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="dismissBannerBtn">Dismiss</button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="dailylog" role="tab" aria-selected="true">
+        Daily Log
+      </button>
+      <button type="button" class="tab" data-tab="expenses" role="tab" aria-selected="false">
+        Expenses
+      </button>
+      <button type="button" class="tab" data-tab="summary" role="tab" aria-selected="false">
+        Summary &amp; Backup
+      </button>
+    </nav>
+
+    <!-- PAGE 1: DAILY LOG (Balances + Data Entry + All Entries) -->
+    <main id="tab-dailylog" class="tab-panel active">
+      <!-- Cash Balance & Account Balance + Selected Day Summary -->
+      <section class="kpi-grid kpi-grid-simple" aria-label="Balances and daily sales">
+        <article class="kpi-card kpi-shop-bal">
+          <div class="kpi-label">
+            <span>Cash Balance (In Shop)</span>
+            <button type="button" class="link-btn admin-only" id="reconcileCashBtn" title="Count physical cash in drawer">Check Cash</button>
+          </div>
+          <div class="kpi-value" id="kpiShopBalance">₹0.00</div>
+          <div class="kpi-sub" id="kpiShopBalanceSub">Opening: ₹0.00</div>
+        </article>
+
+        <article class="kpi-card kpi-bank-bal">
+          <div class="kpi-label">
+            <span>Account Balance (Bank)</span>
+            <span class="kpi-badge">Live</span>
+          </div>
+          <div class="kpi-value" id="kpiBankBalance">₹0.00</div>
+          <div class="kpi-sub" id="kpiCombinedSub">Total (Cash + Account): ₹0.00</div>
+        </article>
+
+        <article class="kpi-card kpi-sale">
+          <div class="kpi-label">
+            <span>Daily Sale (<span class="selected-date-label">Today</span>)</span>
+            <span class="kpi-badge">Total</span>
+          </div>
+          <div class="kpi-value" id="kpiDailySale">₹0.00</div>
+          <div class="kpi-sub" id="kpiDailySaleSub">Cash: ₹0.00 · Account: ₹0.00</div>
+        </article>
+
+        <article class="kpi-card kpi-cash-in">
+          <div class="kpi-label">
+            <span>Cash Received (<span class="selected-date-label">Today</span>)</span>
+            <span class="kpi-badge">Cash In</span>
+          </div>
+          <div class="kpi-value" id="kpiCashReceived">₹0.00</div>
+          <div class="kpi-sub" id="kpiBankReceivedSub">Payment in Account: ₹0.00</div>
+        </article>
+      </section>
+
+      <!-- Data Entry (Admin Only, right on the first page) -->
+      <section class="card entry-inline-card admin-only" id="saleEntryCard">
+        <div class="card-header wrap-header">
+          <div>
+            <h2>Add Daily Sale / Payment Received</h2>
+            <p class="muted">Enter Cash Received and/or Payment in Account (UPI / Card / Bank).</p>
+          </div>
+          <div class="date-nav">
+            <button type="button" class="btn btn-icon" id="prevDayBtn" aria-label="Previous day">◀</button>
+            <input type="date" id="activeDateInput" class="date-input" />
+            <button type="button" class="btn btn-icon" id="nextDayBtn" aria-label="Next day">▶</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="todayBtn">Today</button>
+          </div>
+        </div>
+
+        <form id="saleForm" class="tx-form">
+          <div class="inline-form-grid">
+            <label class="field">
+              <span>Date</span>
+              <input type="date" id="saleDate" required />
+            </label>
+            <label class="field">
+              <span>Cash Received (<span class="currency-sym">₹</span>)</span>
+              <input type="number" id="saleCashAmount" step="0.01" min="0" placeholder="0.00" />
+            </label>
+            <label class="field">
+              <span>Payment in Account / Bank (<span class="currency-sym">₹</span>)</span>
+              <input type="number" id="saleBankAmount" step="0.01" min="0" placeholder="0.00" />
+            </label>
+            <label class="field">
+              <span>Account Mode</span>
+              <select id="saleBankMethod">
+                <option value="UPI / QR">UPI / QR</option>
+                <option value="Card">Card / POS</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Zomato / Swiggy">Zomato / Swiggy</option>
+                <option value="Mixed Digital">Mixed Digital</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Notes (optional)</span>
+              <input type="text" id="saleNote" placeholder="e.g. Daily sale, counter..." />
+            </label>
+            <div class="inline-submit-wrap">
+              <div class="live-total-pill">
+                <span>Total:</span>
+                <strong id="saleTotalPreview">₹0.00</strong>
+              </div>
+              <button type="submit" class="btn btn-primary">Add Entry</button>
+            </div>
+          </div>
+          <p class="form-feedback" id="saleFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- Daily Log Table with All Entries -->
+      <section class="card">
+        <div class="card-header wrap-header">
+          <div>
+            <h2>Daily Log — All Entries</h2>
+            <p class="muted">Complete log of all sales, payments received, expenses, and transfers.</p>
+          </div>
+          <div class="filters-inline">
+            <input type="search" id="ledgerSearch" class="search-input" placeholder="Search notes or category..." />
+            <select id="ledgerKindFilter">
+              <option value="all">All Entries</option>
+              <option value="sale">Sales / Payments Received</option>
+              <option value="cash_expense">Cash Expenses</option>
+              <option value="bank_expense">Account Expenses</option>
+              <option value="cash_to_bank">Cash → Account</option>
+              <option value="adjustment">Adjustments</option>
+            </select>
+            <input type="date" id="ledgerFromDate" title="From date" />
+            <input type="date" id="ledgerToDate" title="To date" />
+            <button type="button" class="btn btn-ghost btn-sm" id="ledgerResetBtn">All</button>
+            <button type="button" class="btn btn-outline btn-sm" id="exportLedgerCsvBtn">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Details &amp; Notes</th>
+                <th class="num">Cash (+ / −)</th>
+                <th class="num">Account (+ / −)</th>
+                <th class="num">Daily Sale</th>
+                <th class="actions-col admin-only">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- PAGE 2: EXPENSES (Add Expenses + Expense Log) -->
+    <main id="tab-expenses" class="tab-panel">
+      <div class="expenses-layout" id="expensesLayout">
+        <!-- Add Expense Form (Admin Only) -->
+        <section class="card admin-only" id="expenseEntryCard">
+          <div class="card-header">
+            <h2>Add Expense / Transfer</h2>
+          </div>
+
+          <div class="kind-switcher kind-switcher-3" role="group" aria-label="Expense type">
+            <button type="button" class="kind-btn active" data-exp-kind="cash_expense">
+              <span class="kind-title">Cash Expense</span>
+              <span class="kind-desc">Paid from Shop Cash</span>
+            </button>
+            <button type="button" class="kind-btn" data-exp-kind="bank_expense">
+              <span class="kind-title">Account Expense</span>
+              <span class="kind-desc">Paid from Bank Account</span>
+            </button>
+            <button type="button" class="kind-btn" data-exp-kind="cash_to_bank">
+              <span class="kind-title">Cash → Account</span>
+              <span class="kind-desc">Deposit Shop Cash to Bank</span>
+            </button>
+          </div>
+
+          <form id="expenseForm" class="tx-form">
+            <input type="hidden" id="expKind" value="cash_expense" />
+
+            <div class="form-row two-col">
+              <label class="field">
+                <span>Date</span>
+                <input type="date" id="expDate" required />
+              </label>
+              <label class="field">
+                <span>Category / Purpose</span>
+                <input type="text" id="expCategory" list="expCategorySuggestions" placeholder="e.g. Milk &amp; Dairy" required />
+                <datalist id="expCategorySuggestions"></datalist>
+              </label>
+            </div>
+
+            <div class="form-row two-col">
+              <label class="field">
+                <span id="expAmountLabel">Amount (<span class="currency-sym">₹</span>)</span>
+                <input type="number" id="expAmount" step="0.01" min="0.01" required placeholder="0.00" />
+                <small class="hint" id="expAmountHint">Deducts from Cash Balance</small>
+              </label>
+              <label class="field" id="expMethodWrap">
+                <span>Method / Reference</span>
+                <input type="text" id="expMethod" placeholder="e.g. UPI / Bank Transfer" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Notes (optional)</span>
+              <input type="text" id="expNote" placeholder="e.g. Supplier bill, morning milk, bank deposit..." />
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Expense</button>
+              <button type="button" class="btn btn-ghost" id="clearExpBtn">Clear</button>
+            </div>
+            <p class="form-feedback" id="expFeedback" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <!-- Expenses List -->
+        <section class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Expenses &amp; Transfers Log</h2>
+              <p class="muted" id="expTotalsSub">Cash Expenses: ₹0.00 · Account Expenses: ₹0.00</p>
+            </div>
+            <select id="expFilterKind">
+              <option value="all_expenses">All Expenses &amp; Transfers</option>
+              <option value="cash_expense">Cash Expenses Only</option>
+              <option value="bank_expense">Account Expenses Only</option>
+              <option value="cash_to_bank">Cash → Account Deposits</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Category &amp; Notes</th>
+                  <th class="num">Amount</th>
+                  <th class="actions-col admin-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PAGE 3: SUMMARY & BACKUP -->
+    <main id="tab-summary" class="tab-panel">
+      <div class="summary-stack">
+        <section class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>Day-by-Day Sales &amp; Closing Balances</h2>
+              <p class="muted">Daily totals for Cash Received, Account Payments, Expenses, and Closing Balances.</p>
+            </div>
+            <div class="filters-inline">
+              <label class="field-inline">
+                <span>Month:</span>
+                <input type="month" id="dailyMonthFilter" />
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm" id="dailyAllTimeBtn">All Dates</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportDailyCsvBtn">Export Daily CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="printReportBtn">Print</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="dailyTable">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th class="num">Cash Received</th>
+                  <th class="num">In Account</th>
+                  <th class="num">Total Daily Sale</th>
+                  <th class="num">Cash Expense</th>
+                  <th class="num">Cash → Account</th>
+                  <th class="num">Account Expense</th>
+                  <th class="num">Cash Balance</th>
+                  <th class="num">Account Balance</th>
+                </tr>
+              </thead>
+              <tbody id="dailyTableBody"></tbody>
+              <tfoot id="dailyTableFoot"></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Backup &amp; Restore</h2>
+          </div>
+
+          <div class="backup-actions">
+            <div class="backup-item">
+              <div>
+                <strong>Download Backup (JSON)</strong>
+                <p class="muted">Download a copy of all entries and balances.</p>
+              </div>
+              <button type="button" class="btn btn-outline" id="downloadJsonBtn">Download JSON</button>
+            </div>
+
+            <div class="backup-item admin-only" id="serverBackupRow">
+              <div>
+                <strong>Save Snapshot to Local Folder</strong>
+                <p class="muted">Creates a timestamped backup inside <code>data/backups/</code>.</p>
+              </div>
+              <button type="button" class="btn btn-outline" id="serverBackupBtn">Save Snapshot</button>
+            </div>
+
+            <div class="backup-item admin-only">
+              <div>
+                <strong>Restore from Backup File</strong>
+                <p class="muted">Import a previously exported Croustille JSON file.</p>
+              </div>
+              <label class="btn btn-outline file-btn">
+                Choose JSON File
+                <input type="file" id="restoreJsonInput" accept=".json,application/json" hidden />
+              </label>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Users & Access Management Modal (Admin Only) -->
+  <div class="modal-backdrop hidden" id="usersModal" role="dialog" aria-modal="true" aria-labelledby="usersModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="usersModalTitle">Users &amp; Login Permissions</h3>
+        <button type="button" class="btn btn-icon" data-close-modal="usersModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Approve or deny login requests. Viewers can only view; only Admin can add or edit entries and expenses.</p>
+
+        <div id="usersListContainer" class="users-list"></div>
+
+        <hr class="divider" />
+
+        <div class="two-col-modals" id="usersCreateAndPwRow">
+          <form id="createViewerForm" class="sub-box local-only-auth">
+            <h4>Add User Directly</h4>
+            <label class="field">
+              <span>Full Name</span>
+              <input type="text" id="newViewerName" required placeholder="e.g. Manager" />
+            </label>
+            <label class="field">
+              <span>Email / Username</span>
+              <input type="text" id="newViewerUsername" required minlength="2" placeholder="e.g. staff@gmail.com" />
+            </label>
+            <label class="field">
+              <span>Role</span>
+              <select id="newUserRole">
+                <option value="viewer">View Only (Staff)</option>
+                <option value="admin">Admin (Full Access)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Password (min 4 chars)</span>
+              <input type="password" id="newViewerPassword" required minlength="4" />
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">Add User</button>
+          </form>
+
+          <form id="changeAdminPwForm" class="sub-box">
+            <h4>Change Your Admin Password</h4>
+            <label class="field">
+              <span>New Admin Password (min 4 chars)</span>
+              <input type="password" id="newAdminPassword" required minlength="4" autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span>Confirm New Password</span>
+              <input type="password" id="confirmAdminPassword" required minlength="4" autocomplete="new-password" />
+            </label>
+            <button type="submit" class="btn btn-outline btn-sm">Update Admin Password</button>
+          </form>
+        </div>
+
+        <p class="form-feedback" id="usersFeedback" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opening Balances & Settings Modal (Admin Only) -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Opening Balances &amp; Settings</h3>
+        <button type="button" class="btn btn-icon" data-close-modal="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <label class="field">
+          <span>Business Name</span>
+          <input type="text" id="settingCafeName" required />
+        </label>
+        <label class="field">
+          <span>Currency</span>
+          <select id="settingCurrency">
+            <option value="INR">Indian Rupee (₹ / INR)</option>
+            <option value="USD">US Dollar ($ / USD)</option>
+            <option value="EUR">Euro (€ / EUR)</option>
+            <option value="GBP">British Pound (£ / GBP)</option>
+          </select>
+        </label>
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Starting Cash Balance (In Shop)</span>
+            <input type="number" id="settingOpenCash" step="0.01" required />
+          </label>
+          <label class="field">
+            <span>Starting Account Balance (Bank)</span>
+            <input type="number" id="settingOpenBank" step="0.01" required />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cash Drawer Check Modal (Admin Only) -->
+  <div class="modal-backdrop hidden" id="reconcileModal" role="dialog" aria-modal="true" aria-labelledby="reconcileModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="reconcileModalTitle">Shop Cash Drawer Check</h3>
+        <button type="button" class="btn btn-icon" data-close-modal="reconcileModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="reconcile-compare">
+          <div>
+            <span class="muted">Software Cash Balance</span>
+            <strong id="reconcileExpected">₹0.00</strong>
+          </div>
+        </div>
+        <label class="field">
+          <span>Actual Physical Cash Counted in Shop</span>
+          <input type="number" id="reconcileActualInput" step="0.01" min="0" placeholder="Enter counted cash..." />
+        </label>
+        <div class="reconcile-diff" id="reconcileDiffBox">
+          Enter the physical cash you counted in the drawer to compare.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="reconcileModal">Close</button>
+          <button type="button" class="btn btn-primary hidden" id="applyReconcileBtn">
+            Record Cash Adjustment
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Transaction Modal (Admin Only) -->
+  <div class="modal-backdrop hidden" id="editTxModal" role="dialog" aria-modal="true" aria-labelledby="editTxModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editTxModalTitle">Edit Entry</h3>
+        <button type="button" class="btn btn-icon" data-close-modal="editTxModal">✕</button>
+      </div>
+      <form id="editTxForm" class="modal-body">
+        <input type="hidden" id="editTxId" />
+        <input type="hidden" id="editTxKind" />
+        <div class="form-row two-col">
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="editTxDate" required />
+          </label>
+          <label class="field">
+            <span>Category</span>
+            <input type="text" id="editTxCategory" />
+          </label>
+        </div>
+        <div class="form-row two-col" id="editDualAmounts">
+          <label class="field">
+            <span id="editCashLabel">Cash Amount</span>
+            <input type="number" id="editTxCash" step="0.01" />
+          </label>
+          <label class="field">
+            <span id="editBankLabel">Account Amount</span>
+            <input type="number" id="editTxBank" step="0.01" />
+          </label>
+        </div>
+        <label class="field" id="editMethodWrap">
+          <span>Payment Mode / Method</span>
+          <input type="text" id="editTxMethod" />
+        </label>
+        <label class="field">
+          <span>Notes</span>
+          <input type="text" id="editTxNote" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-outline" id="deleteTxModalBtn">Delete Entry</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close-modal="editTxModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Supabase Connection Modal -->
+  <div class="modal-backdrop hidden" id="supabaseModal" role="dialog" aria-modal="true" aria-labelledby="supabaseModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="supabaseModalTitle">Supabase Backend Setup</h3>
+        <button type="button" class="btn btn-icon" data-close-modal="supabaseModal">✕</button>
+      </div>
+      <form id="supabaseConfigForm" class="modal-body">
+        <p class="muted">Paste your Supabase Project URL and Anon/Publishable Key. Run <code>supabase/schema.sql</code> in Supabase SQL Editor first.</p>
+        <label class="field">
+          <span>Supabase Project URL</span>
+          <input type="url" id="sbUrlInput" placeholder="https://xxxxxxxxxxxx.supabase.co" />
+        </label>
+        <label class="field">
+          <span>Supabase Anon / Publishable Key</span>
+          <input type="text" id="sbKeyInput" placeholder="eyJhbGciOi..." />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="clearSupabaseBtn">Use Local Mode</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close-modal="supabaseModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Connect Supabase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

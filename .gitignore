@@ -1,0 +1,11 @@
+# Local accounting data, authentication state, and backups
+/data/
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

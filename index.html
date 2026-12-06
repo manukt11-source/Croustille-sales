@@ -29,6 +29,11 @@
         <button type="button" class="link-btn" id="openSupabaseSetupBtn" title="Connect or change Supabase backend">Supabase Setup</button>
       </div>
 
+      <div class="install-option auth-install-option">
+        <button type="button" class="btn btn-outline btn-sm install-app-btn">Install app</button>
+        <span class="install-app-help" role="status" aria-live="polite"></span>
+      </div>
+
       <!-- First-Time Admin Setup -->
       <div id="adminSetupView" class="hidden">
         <div class="auth-intro">
@@ -117,6 +122,11 @@
         <div class="storage-pill" id="storagePill" title="Where your data is being saved">
           <span class="dot"></span>
           <span id="storageText">Connecting...</span>
+        </div>
+
+        <div class="install-option topbar-install-option">
+          <button type="button" class="btn btn-outline btn-sm install-app-btn">Install app</button>
+          <span class="install-app-help" role="status" aria-live="polite"></span>
         </div>
 
         <div class="user-pill" id="userPill">

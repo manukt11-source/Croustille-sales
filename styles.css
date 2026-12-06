@@ -81,6 +81,56 @@ body {
   justify-content: space-between;
 }
 
+.install-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-install-option {
+  margin: -7px 0 15px;
+}
+
+.auth-install-option .install-app-btn {
+  width: 100%;
+}
+
+.install-app-help {
+  display: none;
+  z-index: 20;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  padding: 8px 10px;
+}
+
+.install-app-help.is-visible {
+  display: block;
+}
+
+.auth-install-option .install-app-help {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+}
+
+.topbar-install-option .install-app-help {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 245px;
+}
+
+.install-app-btn:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
 .auth-intro h2 {
   margin: 0 0 4px;
   font-size: 1.1rem;

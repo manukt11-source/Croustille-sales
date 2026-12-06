@@ -36,6 +36,58 @@
   let hasAdminAccount = false;
   let presetAdminInfo = { username: 'manukt11@gmail.com', displayName: 'manukt11@gmail.com' };
   let pendingReconcileDiff = 0;
+  let deferredInstallPrompt = null;
+  let pwaInstalled = Boolean(window.navigator.standalone) || Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    pwaInstalled = true;
+    refreshPwaInstallButtons();
+  });
+
+  function refreshPwaInstallButtons() {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) pwaInstalled = true;
+    document.querySelectorAll('.install-app-btn').forEach((button) => {
+      button.textContent = pwaInstalled ? 'App installed' : 'Install app';
+      button.disabled = pwaInstalled;
+      button.setAttribute('aria-label', pwaInstalled ? 'Croustille is installed' : 'Install Croustille app');
+    });
+  }
+
+  function showPwaInstallHelp(button, message) {
+    const help = button.closest('.install-option')?.querySelector('.install-app-help');
+    if (!help) return;
+    help.textContent = message;
+    help.classList.add('is-visible');
+  }
+
+  async function installPwaApp(button) {
+    if (pwaInstalled) {
+      showPwaInstallHelp(button, 'Croustille is already installed on this device.');
+      return;
+    }
+
+    if (!deferredInstallPrompt) {
+      const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+      showPwaInstallHelp(button, isAppleMobile
+        ? 'To install on iPhone or iPad, tap Share, then Add to Home Screen.'
+        : 'Open the browser menu and choose Install app or Add to Home Screen.');
+      return;
+    }
+
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    showPwaInstallHelp(button, choice.outcome === 'accepted'
+      ? 'Croustille is being installed.'
+      : 'No problem. You can install Croustille later from the browser menu.');
+  }
 
   function isAdmin() {
     return Boolean(currentUser && currentUser.role === 'admin');
@@ -1500,6 +1552,11 @@
   }
 
   function bindEvents() {
+    document.querySelectorAll('.install-app-btn').forEach((button) => {
+      button.addEventListener('click', () => installPwaApp(button));
+    });
+    refreshPwaInstallButtons();
+
     // Supabase Setup Modal
     document.getElementById('openSupabaseSetupBtn').addEventListener('click', () => {
       const cfg = getSupabaseConfig();

@@ -23,12 +23,6 @@
         <p class="auth-brand-sub">Daily Sales, Shop Cash &amp; Account Balance</p>
       </div>
 
-      <div class="storage-pill auth-storage" id="authStoragePill">
-        <span class="dot"></span>
-        <span id="authStorageText">Connecting...</span>
-        <button type="button" class="link-btn" id="openSupabaseSetupBtn" title="Connect or change Supabase backend">Supabase Setup</button>
-      </div>
-
       <div class="install-option auth-install-option">
         <button type="button" class="btn btn-outline btn-sm install-app-btn">Install app</button>
         <span class="install-app-help" role="status" aria-live="polite"></span>
@@ -135,6 +129,7 @@
           </button>
           <div class="app-menu hidden" id="appMenu">
             <button type="button" class="app-menu-item admin-only" id="menuSettingsBtn">Settings</button>
+            <button type="button" class="app-menu-item admin-only" id="openSupabaseSetupBtn">Data Connection</button>
             <button type="button" class="app-menu-item admin-only hidden" id="usersAccessBtn">Users &amp; Access <span class="pending-pill hidden" id="pendingCountBadge">0</span></button>
             <button type="button" class="app-menu-item admin-only" id="openBalancesBtn">Opening Balances</button>
             <button type="button" class="app-menu-item" id="logoutBtn">Sign Out</button>

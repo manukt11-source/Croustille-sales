@@ -310,8 +310,6 @@
   async function detectStorageAndAuth() {
     const pill = document.getElementById('storagePill');
     const pillText = document.getElementById('storageText');
-    const authPill = document.getElementById('authStoragePill');
-    const authPillText = document.getElementById('authStorageText');
     const serverBackupRow = document.getElementById('serverBackupRow');
 
     // 1. Prefer Supabase if configured and SDK loaded
@@ -326,8 +324,6 @@
         hasAdminAccount = true; // Supabase Auth handles signup + login directly
         pill.className = 'storage-pill connected';
         pillText.textContent = 'Supabase Cloud';
-        authPill.className = 'storage-pill connected';
-        authPillText.textContent = 'Supabase Cloud connected';
         serverBackupRow.classList.add('hidden');
 
         const { data: sessData } = await sbClient.auth.getSession();
@@ -349,8 +345,6 @@
         currentUser = null;
         pill.className = 'storage-pill local';
         pillText.textContent = 'Supabase setup error';
-        authPill.className = 'storage-pill local';
-        authPillText.textContent = 'Supabase setup error';
         serverBackupRow.classList.add('hidden');
         return;
       }
@@ -369,8 +363,6 @@
           currentUser = res.data.user || null;
           pill.className = 'storage-pill connected';
           pillText.textContent = 'Folder saved';
-          authPill.className = 'storage-pill connected';
-          authPillText.textContent = 'Local folder mode';
           serverBackupRow.classList.remove('hidden');
           return;
         }
@@ -381,8 +373,6 @@
     storageMode = 'local';
     pill.className = 'storage-pill local';
     pillText.textContent = 'Browser storage';
-    authPill.className = 'storage-pill local';
-    authPillText.textContent = 'Browser storage mode';
     serverBackupRow.classList.add('hidden');
 
     const auth = getLocalAuth();

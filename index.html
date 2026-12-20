@@ -286,6 +286,8 @@
             <input type="date" id="ledgerToDate" title="To date" />
             <button type="button" class="btn btn-ghost btn-sm" id="ledgerResetBtn">All</button>
             <button type="button" class="btn btn-outline btn-sm" id="exportLedgerCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" id="downloadLedgerPdfBtn">Download PDF</button>
+            <button type="button" class="btn btn-outline btn-sm" id="printLedgerBtn">Print</button>
           </div>
         </div>
 
@@ -379,12 +381,16 @@
               <h2>Expenses &amp; Transfers Log</h2>
               <p class="muted" id="expTotalsSub">Cash Expenses: ₹0.00 · Account Expenses: ₹0.00</p>
             </div>
-            <select id="expFilterKind">
-              <option value="all_expenses">All Expenses &amp; Transfers</option>
-              <option value="cash_expense">Cash Expenses Only</option>
-              <option value="bank_expense">Account Expenses Only</option>
-              <option value="cash_to_bank">Cash → Account Deposits</option>
-            </select>
+            <div class="filters-inline">
+              <select id="expFilterKind">
+                <option value="all_expenses">All Expenses &amp; Transfers</option>
+                <option value="cash_expense">Cash Expenses Only</option>
+                <option value="bank_expense">Account Expenses Only</option>
+                <option value="cash_to_bank">Cash → Account Deposits</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" id="downloadExpensesPdfBtn">Download PDF</button>
+              <button type="button" class="btn btn-outline btn-sm" id="printExpensesBtn">Print</button>
+            </div>
           </div>
 
           <div class="table-wrap">

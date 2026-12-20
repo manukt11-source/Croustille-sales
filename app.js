@@ -1139,7 +1139,6 @@
 
   function renderExpensesTable() {
     const tbody = document.getElementById('expensesTableBody');
-    const filter = document.getElementById('expFilterKind').value;
     const admin = isAdmin();
 
     let cashExpTotal = 0;
@@ -1153,12 +1152,7 @@
     document.getElementById('expTotalsSub').textContent =
       `Cash Expenses: ${formatMoney(cashExpTotal)} · Account Expenses: ${formatMoney(bankExpTotal)}`;
 
-    const list = allExp
-      .filter((t) => filter === 'all_expenses' || t.kind === filter)
-      .sort((a, b) => {
-        if (a.date !== b.date) return b.date.localeCompare(a.date);
-        return String(b.createdAt).localeCompare(String(a.createdAt));
-      });
+    const list = getFilteredExpenses();
 
     if (list.length === 0) {
       tbody.innerHTML = `<tr><td colspan="${admin ? 5 : 4}" class="empty-state">No expenses or transfers recorded yet.</td></tr>`;
@@ -1190,6 +1184,19 @@
         btn.addEventListener('click', () => openEditTxModal(btn.dataset.id));
       });
     }
+  }
+
+  function getFilteredExpenses() {
+    const filter = document.getElementById('expFilterKind').value;
+    return state.transactions
+      .filter((tx) => {
+        const isExpense = tx.kind === 'cash_expense' || tx.kind === 'bank_expense' || tx.kind === 'cash_to_bank';
+        return isExpense && (filter === 'all_expenses' || tx.kind === filter);
+      })
+      .sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return String(b.createdAt).localeCompare(String(a.createdAt));
+      });
   }
 
   function renderDailyTable() {
@@ -1551,6 +1558,84 @@
       ].map(csvCell).join(','));
     }
     downloadTextFile(`croustille-daily-log-${todayIso()}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  }
+
+  function reportCell(value) {
+    return escapeHtml(String(value ?? '')).replace(/\r?\n/g, '<br>');
+  }
+
+  function openPdfReport(reportType, action) {
+    const isExpenses = reportType === 'expenses';
+    const title = isExpenses ? 'Expenses and Transfers' : 'Sales and Transaction Log';
+    const filename = `croustille-${isExpenses ? 'expenses' : 'sales-log'}-${todayIso()}`;
+    let columns;
+    let rows;
+    let summary;
+
+    if (isExpenses) {
+      const txs = getFilteredExpenses();
+      const filterLabel = document.getElementById('expFilterKind').selectedOptions[0]?.textContent || 'All Expenses & Transfers';
+      const total = txs.reduce((sum, tx) => sum + (tx.kind === 'bank_expense' ? toNum(tx.bankAmount) : toNum(tx.cashAmount)), 0);
+      columns = ['Date', 'Type', 'Category / Purpose', 'Method', 'Amount', 'Notes'];
+      rows = txs.map((tx) => {
+        const amount = tx.kind === 'bank_expense' ? tx.bankAmount : tx.cashAmount;
+        const prefix = tx.kind === 'cash_to_bank' ? '' : '-';
+        return [formatDateNice(tx.date), KIND_LABELS[tx.kind], tx.category, tx.bankMethod || '', `${prefix}${formatMoney(amount)}`, tx.note || ''];
+      });
+      summary = `${txs.length} entries · ${filterLabel} · Total: ${formatMoney(total)}`;
+    } else {
+      const txs = getFilteredLedgerTransactions();
+      const kindLabel = document.getElementById('ledgerKindFilter').selectedOptions[0]?.textContent || 'All Entries';
+      const from = document.getElementById('ledgerFromDate').value;
+      const to = document.getElementById('ledgerToDate').value;
+      const dateLabel = from || to ? `${from ? formatDateNice(from) : 'Any date'} to ${to ? formatDateNice(to) : 'Any date'}` : 'All dates';
+      const saleTotal = txs.reduce((sum, tx) => sum + getTxImpacts(tx).totalSale, 0);
+      columns = ['Date', 'Type', 'Category / Purpose', 'Method', 'Cash Impact', 'Account Impact', 'Sale', 'Notes'];
+      rows = txs.map((tx) => {
+        const impacts = getTxImpacts(tx);
+        return [
+          formatDateNice(tx.date), KIND_LABELS[tx.kind], tx.category, tx.bankMethod || '',
+          impacts.cashDelta === 0 ? '—' : `${impacts.cashDelta > 0 ? '+' : ''}${formatMoney(impacts.cashDelta)}`,
+          impacts.bankDelta === 0 ? '—' : `${impacts.bankDelta > 0 ? '+' : ''}${formatMoney(impacts.bankDelta)}`,
+          impacts.totalSale === 0 ? '—' : formatMoney(impacts.totalSale), tx.note || ''
+        ];
+      });
+      summary = `${txs.length} entries · ${kindLabel} · ${dateLabel} · Sales: ${formatMoney(saleTotal)}`;
+    }
+
+    const tableRows = rows.length
+      ? rows.map((row) => `<tr>${row.map((cell) => `<td>${reportCell(cell)}</td>`).join('')}</tr>`).join('')
+      : `<tr><td class="empty" colspan="${columns.length}">No entries match the current filter.</td></tr>`;
+    const reportWindow = window.open('', '_blank');
+    if (!reportWindow) {
+      alert('Allow pop-ups for Croustille to open the PDF and print view.');
+      return;
+    }
+
+    reportWindow.document.open();
+    reportWindow.document.write(`<!doctype html>
+      <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>${escapeHtml(filename)}.pdf</title>
+        <style>
+          *{box-sizing:border-box}body{font:12px/1.45 Arial,sans-serif;color:#272321;margin:0;padding:24px;background:#fff}
+          .toolbar{display:flex;align-items:center;gap:10px;margin:0 auto 18px;max-width:1100px;padding:12px 16px;background:#fff7f4;border:1px solid #ead8d2;border-radius:10px}
+          .toolbar p{margin:0 auto 0 0;color:#625958}.toolbar button{border:0;border-radius:7px;padding:9px 14px;background:#690b11;color:#fff;font-weight:700;cursor:pointer}
+          .report{max-width:1100px;margin:0 auto}.brand{color:#690b11;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+          h1{font-size:23px;margin:5px 0 3px}.muted{color:#766d6a}.summary{margin:10px 0 16px;padding:10px 12px;border-left:3px solid #8c1820;background:#fff7f4}
+          table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #ded8d5;padding:7px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+          th{background:#690b11;color:#fff;font-weight:700}tbody tr:nth-child(even){background:#fff9f6}.empty{text-align:center;padding:22px;color:#766d6a}
+          .footer{margin-top:14px;text-align:right;font-size:10px;color:#766d6a}
+          @page{size:${isExpenses ? 'A4 portrait' : 'A4 landscape'};margin:12mm}
+          @media print{body{padding:0;font-size:9.5pt}.toolbar{display:none!important}.report{max-width:none}h1{font-size:19pt}th,td{padding:5px 6px;break-inside:avoid}thead{display:table-header-group}tr{break-inside:avoid}}
+        </style>
+      </head><body><div class="toolbar"><p>${action === 'pdf' ? 'Choose Save as PDF in the print destination to download this report.' : 'Choose a printer or Save as PDF in the print destination.'}</p><button type="button" onclick="window.print()">${action === 'pdf' ? 'Save as PDF' : 'Print report'}</button></div>
+        <main class="report"><div class="brand">Croustille</div><h1>${title}</h1><div class="muted">Generated ${formatDateNice(todayIso())}</div><div class="summary">${reportCell(summary)}</div>
+          <table><thead><tr>${columns.map((column) => `<th>${reportCell(column)}</th>`).join('')}</tr></thead><tbody>${tableRows}</tbody></table>
+          <div class="footer">Croustille · ${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}</div>
+        </main></body></html>`);
+    reportWindow.document.close();
+    reportWindow.focus();
+    window.setTimeout(() => reportWindow.print(), 300);
   }
 
   function bindEvents() {
@@ -1990,6 +2075,10 @@
       renderLedgerTable();
     });
     document.getElementById('exportLedgerCsvBtn').addEventListener('click', exportLedgerCsv);
+    document.getElementById('downloadLedgerPdfBtn').addEventListener('click', () => openPdfReport('ledger', 'pdf'));
+    document.getElementById('printLedgerBtn').addEventListener('click', () => openPdfReport('ledger', 'print'));
+    document.getElementById('downloadExpensesPdfBtn').addEventListener('click', () => openPdfReport('expenses', 'pdf'));
+    document.getElementById('printExpensesBtn').addEventListener('click', () => openPdfReport('expenses', 'print'));
 
     document.getElementById('dailyMonthFilter').addEventListener('change', renderDailyTable);
     document.getElementById('dailyAllTimeBtn').addEventListener('click', () => {

@@ -5,6 +5,9 @@
   const LOCAL_AUTH_KEY = 'croustille_auth_v1';
   const SESSION_TOKEN_KEY = 'croustille_session_token';
   const SUPABASE_CONFIG_KEY = 'croustille_supabase_cfg_v1';
+  const COMPUTER_BACKUP_DB = 'croustille_computer_backups_v1';
+  const COMPUTER_BACKUP_STORE = 'handles';
+  const COMPUTER_BACKUP_HANDLE_KEY = 'backup-directory';
 
   const CURRENCY_CONFIG = {
     INR: { symbol: '₹', locale: 'en-IN' },
@@ -995,7 +998,152 @@
     document.getElementById('appShell').classList.remove('hidden');
     applyRolePermissions();
     renderAll();
+    void runAutomaticComputerBackup();
     if (isAdmin()) refreshPendingBadge();
+  }
+
+  function openComputerBackupDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('This browser cannot remember a backup folder.'));
+        return;
+      }
+      const request = window.indexedDB.open(COMPUTER_BACKUP_DB, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(COMPUTER_BACKUP_STORE)) {
+          request.result.createObjectStore(COMPUTER_BACKUP_STORE);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open backup storage.'));
+    });
+  }
+
+  async function getComputerBackupHandle() {
+    const db = await openComputerBackupDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(COMPUTER_BACKUP_STORE, 'readonly');
+      const request = tx.objectStore(COMPUTER_BACKUP_STORE).get(COMPUTER_BACKUP_HANDLE_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('Could not read the backup folder.'));
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => { db.close(); reject(tx.error || new Error('Could not read the backup folder.')); };
+    });
+  }
+
+  async function saveComputerBackupHandle(handle) {
+    const db = await openComputerBackupDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(COMPUTER_BACKUP_STORE, 'readwrite');
+      tx.objectStore(COMPUTER_BACKUP_STORE).put(handle, COMPUTER_BACKUP_HANDLE_KEY);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error || new Error('Could not remember the backup folder.')); };
+      tx.onabort = () => { db.close(); reject(tx.error || new Error('Could not remember the backup folder.')); };
+    });
+  }
+
+  function setComputerBackupStatus(message, isError = false) {
+    const status = document.getElementById('computerBackupStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle('is-error', isError);
+  }
+
+  async function writeComputerBackup(handle) {
+    const date = todayIso();
+    const fileName = `Croustille-backup-${date}.json`;
+    const fileHandle = await handle.getFileHandle(fileName, { create: true });
+    const writable = await fileHandle.createWritable();
+    const backup = {
+      ...state,
+      backupDate: date,
+      backupCreatedAt: new Date().toISOString()
+    };
+    try {
+      await writable.write(JSON.stringify(backup, null, 2));
+      await writable.close();
+    } catch (err) {
+      try { await writable.abort(); } catch {}
+      throw err;
+    }
+    setComputerBackupStatus(`Connected. Today's backup is saved as ${fileName}.`);
+  }
+
+  async function runAutomaticComputerBackup() {
+    if (!isAdmin()) return;
+    if (typeof window.showDirectoryPicker !== 'function') {
+      setComputerBackupStatus('Automatic folder backups need Chrome or Edge on a computer. Use Download JSON in this browser.', true);
+      return;
+    }
+    try {
+      const handle = await getComputerBackupHandle();
+      if (!handle) {
+        setComputerBackupStatus('Choose a folder once. Croustille saves one dated backup on the first open each day. Reconnect if your browser asks for folder access again.');
+        return;
+      }
+      document.getElementById('backupNowBtn').classList.remove('hidden');
+      const permission = await handle.queryPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        setComputerBackupStatus('Reconnect the backup folder to allow today’s automatic save.', true);
+        return;
+      }
+
+      const fileName = `Croustille-backup-${todayIso()}.json`;
+      let backupAlreadyExists = false;
+      try {
+        await handle.getFileHandle(fileName);
+        backupAlreadyExists = true;
+      } catch (err) {
+        if (err.name !== 'NotFoundError') throw err;
+      }
+      if (backupAlreadyExists) {
+        setComputerBackupStatus(`Connected. Today's backup is saved as ${fileName}.`);
+        return;
+      }
+      await writeComputerBackup(handle);
+    } catch (err) {
+      setComputerBackupStatus(`Automatic backup could not run: ${err.message || 'folder access is unavailable.'}`, true);
+    }
+  }
+
+  async function connectComputerBackupFolder() {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      setComputerBackupStatus('Automatic folder backups need Chrome or Edge on a computer. Use Download JSON in this browser.', true);
+      return;
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ id: 'croustille-backups', mode: 'readwrite' });
+      const permission = await handle.requestPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        setComputerBackupStatus('Folder access was not granted. Choose the backup folder again to enable automatic saves.', true);
+        return;
+      }
+      await saveComputerBackupHandle(handle);
+      document.getElementById('backupNowBtn').classList.remove('hidden');
+      await writeComputerBackup(handle);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      setComputerBackupStatus(`Could not connect the backup folder: ${err.message || 'please try again.'}`, true);
+    }
+  }
+
+  async function backUpToComputerNow() {
+    try {
+      const handle = await getComputerBackupHandle();
+      if (!handle) {
+        await connectComputerBackupFolder();
+        return;
+      }
+      let permission = await handle.queryPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') permission = await handle.requestPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        setComputerBackupStatus('Folder access was not granted. Choose the backup folder again to reconnect it.', true);
+        return;
+      }
+      await writeComputerBackup(handle);
+    } catch (err) {
+      setComputerBackupStatus(`Could not save the backup: ${err.message || 'please reconnect the folder.'}`, true);
+    }
   }
 
   function applyRolePermissions() {
@@ -1661,6 +1809,9 @@
         document.getElementById('quickAddToggle').setAttribute('aria-expanded', 'false');
       }
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isAdmin()) void runAutomaticComputerBackup();
+    });
     document.getElementById('menuSettingsBtn').addEventListener('click', () => {
       closeAppMenu();
       openSettingsModal();
@@ -2091,6 +2242,8 @@
     document.getElementById('downloadJsonBtn').addEventListener('click', () => {
       downloadTextFile(`croustille-backup-${todayIso()}.json`, JSON.stringify(state, null, 2), 'application/json');
     });
+    document.getElementById('connectComputerBackupBtn').addEventListener('click', connectComputerBackupFolder);
+    document.getElementById('backupNowBtn').addEventListener('click', backUpToComputerNow);
 
     document.getElementById('serverBackupBtn').addEventListener('click', async () => {
       if (!isAdmin() || storageMode !== 'server') return;

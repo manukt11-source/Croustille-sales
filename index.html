@@ -458,6 +458,17 @@
           </div>
 
           <div class="backup-actions">
+            <div class="backup-item admin-only">
+              <div>
+                <strong>Automatic Computer Backup</strong>
+                <p class="muted" id="computerBackupStatus" role="status" aria-live="polite">Choose a folder once. Croustille saves one dated backup on the first open each day. Reconnect if your browser asks for folder access again.</p>
+              </div>
+              <div class="backup-item-actions">
+                <button type="button" class="btn btn-outline" id="connectComputerBackupBtn">Choose Backup Folder</button>
+                <button type="button" class="btn btn-primary hidden" id="backupNowBtn">Back Up Now</button>
+              </div>
+            </div>
+
             <div class="backup-item">
               <div>
                 <strong>Download Backup (JSON)</strong>

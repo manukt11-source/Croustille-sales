@@ -1204,6 +1204,22 @@ body {
   background: var(--surface-alt);
 }
 
+.backup-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-item .muted {
+  max-width: 660px;
+}
+
+.backup-item .muted.is-error {
+  color: var(--danger);
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
